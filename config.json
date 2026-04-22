@@ -1,18 +1,23 @@
-{   "path_to_source": "/home/grigoriy/Projects/PGLab/postgres",
+{
+    "path_to_source": "/home/novikov/PPGProjects/PostgreSQL",
     "cluster": [
         {
             "name": "master",
             "role": "master",
-            "sync_type": "base",
-            "count_sync": 3,
-            "sync_standby_names": ["s1", "s2", "s3"],
+            "sync_type": "quorum",
+            "count_sync": 1,
+            "sync_standby_names": ["s1", "s2"],
             "logging": true,
             "wait_for": "flush"
         },
         {
             "name": "s1",
             "role": "replica",
+            "sync_type": "base",
+            "count_sync": 1,
+            "sync_standby_names": ["s3"],
             "connect_to": "master",
+            "wait_for": "flush",
             "logging": true
         },
         {
@@ -24,7 +29,7 @@
         {
             "name": "s3",
             "role": "last_replica",
-            "connect_to": "master",
+            "connect_to": "s1",
             "logging": true
         }
     ]
