@@ -1,7 +1,5 @@
 FROM ubuntu:24.04
 
-RUN chmod a+rwx /var/lib
-
 RUN apt-get update -y &&\
     apt-get upgrade -y &&\
     apt-get install -y\
@@ -18,14 +16,9 @@ RUN apt-get update -y &&\
         docbook-xsl\
         xsltproc\
         bash\
-        git
+        libssl-dev\
+        iputils-ping
 
 USER ubuntu
-
-RUN mkdir /var/lib/postgresql &&\
-    chmod u=rwx,g=rx,o-rwx /var/lib/postgresql
-
-RUN mkdir /var/lib/postgres-data &&\
-    chmod u=rwx,g=rx,o-rwx /var/lib/postgres-data
 
 ENTRYPOINT "/bin/bash"

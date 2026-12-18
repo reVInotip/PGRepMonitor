@@ -1,36 +1,43 @@
 {
-    "path_to_source": "/home/novikov/PPGProjects/PostgreSQL",
-    "cluster": [
-        {
-            "name": "master",
-            "role": "master",
-            "sync_type": "quorum",
-            "count_sync": 1,
-            "sync_standby_names": ["s1", "s2"],
-            "logging": true,
-            "wait_for": "flush"
-        },
-        {
-            "name": "s1",
-            "role": "replica",
-            "sync_type": "base",
-            "count_sync": 1,
-            "sync_standby_names": ["s3"],
-            "connect_to": "master",
-            "wait_for": "flush",
-            "logging": true
-        },
-        {
-            "name": "s2",
-            "role": "last_replica",
-            "connect_to": "master",
-            "logging": true
-        },
-        {
-            "name": "s3",
-            "role": "last_replica",
-            "connect_to": "s1",
-            "logging": true
-        }
-    ]
+    "path_to_source": "/home/novikov/PPGProjects/postgrespro",
+    "inner_path_to_source": "/home/ubuntu/postgres/pg-src",
+    "path_to_build_dir": "/home/ubuntu/postgres/pg-build",
+    "path_to_bins": "/home/ubuntu/pg-bin",
+    "path_to_pgdata": "/home/ubuntu/pgdata",
+    "cluster": {
+        "nodes": [
+            {
+                "name": "master",
+                "role": "master",
+                "sync_type": "quorum",
+                "count_sync": 2,
+                "sync_standby_names": ["s1", "s2"],
+                "logging": true,
+                "wait_for": "apply"
+            },
+            {
+                "name": "s1",
+                "role": "replica",
+                "sync_type": "quorum",
+                "count_sync": 1,
+                "sync_standby_names": ["s3"],
+                "cascade_sync_replication": "on",
+                "connect_to": "master",
+                "wait_for": "apply",
+                "logging": true
+            },
+            {
+                "name": "s2",
+                "role": "last_replica",
+                "connect_to": "master",
+                "logging": true
+            },
+            {
+                "name": "s3",
+                "role": "last_replica",
+                "connect_to": "s1",
+                "logging": true
+            }
+        ]
+    }
 }

@@ -1,80 +1,44 @@
-import argparse
-import json
 import subprocess
-from postgres_cluster import PostgresCluster
-from view import View
+from command_executor import CommandExecutor
+from command_line_args.command_line_args import get_parser
+from config.config import Config
+from errors.base import AppError
+from utils.logger import get_logger
 import traceback
 
-def get_args():
-    parser = argparse.ArgumentParser(description='Check cascade sync replication')
-    
-    parser.add_argument(
-        '-r', '--need_rebuild',
-        action='store_true',
-        help='need rebuild postgres?'
-    )
-
-    parser.add_argument(
-        '-i', '--need_reinit',
-        action='store_true',
-        help='need reinit postgres?'
-    )
-
-    parser.add_argument(
-        '-d', '--debug',
-        action='store_true',
-        help='Start in debug mode'
-    )
-
-    parser.add_argument(
-        '-s', '--shutdown',
-        action='store_true',
-        help='Shutdown server'
-    )
-
-    return parser.parse_args()
-
-def parse_cluster_config():
-    config = None
-    with open('config.json', 'r') as f:
-        config = json.load(f)
-    
-    return config
+logger = get_logger(__name__)
 
 def main():
     try:
-        args = get_args()
-        config = parse_cluster_config()
+        with open('config.json', 'r') as f:
+            config: Config = Config.from_json(f.read())
 
-        if args.shutdown:
-            count_replicas = len(config["cluster"]) - 1
-            path_to_source = config["path_to_source"]
+        parser = get_parser()
+        executor = CommandExecutor(config=config, parser=parser, engine_type="docker_local")
 
-            subprocess.run(
-                ["docker", "compose", "down", "-v"],
-                env={
-                    "PATH_TO_SOURCE": f"{path_to_source}",
-                    "END_PORT": f"{10000 + count_replicas - 1}",
-                    "START_PORT": "10000",
-                    "COUNT_REPLICAS": f"{count_replicas}"
-                },
-                check=True
-            )
-            
-            print("Containers shutdown successfully")
-        else:
-            postgresCluster = PostgresCluster(config=config, view=View(), need_rebuild=args.need_rebuild,
-                need_reinit=args.need_reinit, enable_debug=args.debug)
-            postgresCluster.main_loop()
+        executor_generator = executor.get_generator()
+
+        while next(executor_generator):
+            logger.info("Go to next command")
+
+    except AppError as e:
+        logger.error(e.message)
+        if e.stderr:
+            logger.debug(f"stderr:\n{e.stderr}")
+        if e.hint:
+            logger.hint(e.hint)
+        exit(1)
     except subprocess.CalledProcessError as e:
-        print(f"Can not create containers, log {e}")
+        logger.error(f"Can not create containers: {e}")
+        logger.hint("Check docker-compose.yml and the output of `docker compose up -d`.")
         exit(-2)
     except KeyboardInterrupt:
-        postgresCluster.stop()
         exit(-3)
-    except Exception as e:
-        traceback.print_exc()
-        print(f"Some error occurred: {e}")
+    except Exception:
+        logger.error("Unexpected error during execution:\n"
+                     f"{traceback.format_exc()}\n"
+                     f"Stack trace:\n"
+                     f"{'\n'.join(traceback.extract_stack().format())}")
         exit(-1)
 
 if __name__ == '__main__':
